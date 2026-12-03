@@ -83,7 +83,7 @@ export default function KMaxwellMomentum() {
 
       <h2 id="experiment-design">Experiment design</h2>
       <p>With K-Maxwell, we test the hypothesis that more expressive momentum can accelerate convergence on modded-nanoGPT Track 3 optimization. This track measures how many optimizer steps are needed to reach below 3.28 validation loss.</p>
-      <p>The setup is simple, we use approximately 2 billion FineWeb tokens, with 524,288 tokens per step and we train GPT-2 small, which is 124M parameters with 12 transformer blocks, using the Muon and MuonH optimizers.</p>
+      <p>The setup is simple, we use approximately 2 billion FineWeb tokens, with 524,288 tokens per step and we train a 12-layer transformer using the Muon and MuonH optimizers.</p>
       <p>In our experiments, we compare single-EMA momentum, Bi-Maxwell’s fixed two-buffer mixture, and K-Maxwell’s six-buffer mixture with the MuonH optimizer and an eight-buffer mixture on the Muon optimizer. Within each optimizer comparison, we only change the momentum configuration, keeping the architecture, data, batch size, and other training settings fixed.</p>
       <p>To ensure our results are not just random variance, we test our final K-Maxwell configuration across eight seeds. We report the earliest shared checkpoint satisfying the benchmark’s rule, <strong>(3.28 − mean validation loss) × √8 ≥ 0.004</strong>, and separately test improvement over the baseline at matching step counts.</p>
       <p>After this, we also tested our configuration at larger batch sizes, which implies an increase in the number of tokens trained on - which we continue to use FineWeb for. Surprisingly, K-Maxwell retains an advantage at larger batch sizes while Bi-Maxwell approaches the matched Muon control with momentum turned off (µ = 0). This suggests that the annealed momentum mixture does more than dampen gradient noise, which increasing batch size adequately does.</p>
@@ -106,9 +106,10 @@ export default function KMaxwellMomentum() {
         While this is intuitively useful, momentum does much more - helping us
         converge faster when curvature differs greatly across our gradient
         directions, or in other words, our loss objective is poorly conditioned.
+        You can observe this on the toy quadratic loss model above that is ill-conditioned.
         For a positive-definite Hessian, which describes our loss surface’s
-        local curvature, the condition number is the ratio of its largest to
-        smallest eigenvalues:
+        local curvature, we can describe the conditioning of the loss objective
+        with the condition number, which is the ratio of its largest to smallest eigenvalues:
       </p>
 
       <div className="article-equation">
@@ -162,7 +163,7 @@ export default function KMaxwellMomentum() {
         <div><span className="article-equation-label">Without momentum</span> ρ = (κ − 1) / (κ + 1)</div>
         <div><span className="article-equation-label">With Polyak momentum</span> ρ = (√κ − 1) / (√κ + 1)</div>
       </div>
-      <p>Smaller ρ means faster convergence. These are parameter-error rates; they are not the per-step contraction factors for the loss itself. <a href="https://distill.pub/2017/momentum/">[7]</a></p>
+      <p>Smaller ρ means faster convergence. Keep in mind these are parameter-error rates along a given eigenvector, they are not the per-step contraction factors for the loss itself. <a href="https://distill.pub/2017/momentum/">[7]</a></p>
       <div className="article-equation">
         <span className="katex">
           <math xmlns="http://www.w3.org/1998/Math/MathML" display="block">
@@ -351,7 +352,7 @@ export default function KMaxwellMomentum() {
         <div>uₜ = (1 − µ)gₜ + µm̄ₜ</div>
       </div>
       <p>The fast and slow buffers use fixed decay rates and mixture weights after activation. µ is the unchanged Nesterov mixing coefficient. <a href="https://github.com/KellerJordan/modded-nanogpt/pull/340">Bi-Maxwell implementation</a></p>
-      <p>In our variant, K-Maxwell, training begins with a single EMA buffer and switches to K-Maxwell at step 1000, skipping the instability AdEMAMix sees early on in training from a longer memory EMA buffer. From the switch step, we linearly interpolate the mixture weights from a mean age of 58 steps toward a mean age of 26 steps, at step 3250. Mean age describes on average, the gradient age in the EMA buffer, weighted by each past gradient’s contribution. <a href="https://github.com/KellerJordan/modded-nanogpt/pull/357">[3]</a></p>
+      <p>In our variant, K-Maxwell, training begins with a single EMA buffer and switches to K-Maxwell at step 1000 for Muon and step 750 for MuonH. <a href="https://github.com/KellerJordan/modded-nanogpt/pull/357">[3]</a>, <a href="https://github.com/KellerJordan/modded-nanogpt/pull/359">[4]</a> This delays the introduction of longer-memory EMA buffers until after the earliest training steps. In the Muon configuration, we linearly interpolate the mixture weights from a mean age of 58 steps at the switch toward a mean age of 26 steps at step 3250. Mean age describes on average, the gradient age in the EMA buffer, weighted by each past gradient’s contribution. <a href="https://github.com/KellerJordan/modded-nanogpt/pull/357">[3]</a></p>
 
       <div className="article-equation">
         <span className="katex">
@@ -615,7 +616,7 @@ export default function KMaxwellMomentum() {
       </p>
 
       <h2 id="conclusion">Conclusion</h2>
-      <p>By extending single EMA and Bi-Maxwell momentum, K-Maxwell shows that mixing multiple momentum timescales and annealing their mixture during training can speed up pre-training convergence. Its robustness at larger batch sizes also suggests that these improvements extend beyond simply dampening stochastic gradient noise. We presume the advantage comes from maintaining a longer tail of gradient history and having this moving average of</p>
+      <p>By extending single EMA and Bi-Maxwell momentum, K-Maxwell shows that mixing multiple momentum timescales and annealing their mixture during training can speed up pre-training convergence. Its robustness at larger batch sizes also suggests that these improvements extend beyond simply dampening stochastic gradient noise. We presume the advantage comes from maintaining a longer tail of gradient history and adapting how that history is weighted during training.</p>
       <p>Many open questions remain about why temporal filtering improves optimization, and through what mechanism mixed EMA momentum does this. We believe understanding these mechanisms could help us design more effective, memory-efficient momentum methods.</p>
 
       <h2 id="acknowledgements">Acknowledgements</h2>
