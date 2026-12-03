@@ -22,7 +22,7 @@ export const writings: Writing[] = [
     category: "Technical Essays",
     image: "/images/bubbleforce/cover.webp",
     excerpt: "Bubbleforce",
-    externalUrl: "https://jeffreycider.github.io/posts/bubbleforce/",
+    externalUrl: "https://jeffreycider.com/posts/bubbleforce/",
   },
   {
     slug: "is-the-future-of-ai-already-written",
