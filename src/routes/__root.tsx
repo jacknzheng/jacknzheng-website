@@ -28,7 +28,7 @@ export const Route = createRootRoute({
         rel: 'icon',
         type: 'image/png',
         sizes: '64x64',
-        href: '/favicon.png',
+        href: '/favicon-profile.png',
       },
       {
         rel: 'stylesheet',
